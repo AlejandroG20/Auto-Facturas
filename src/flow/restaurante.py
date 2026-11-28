@@ -10,7 +10,7 @@ def flujo_restaurante(numero: int, logger: logging.Logger, stop_event: threading
         raise ValueError("El año debe tener dos cifras.")
     enter_times(1, logger, stop_event)
     write_text(ano, "Año", logger, stop_event)
-    enter_times(2, logger, stop_event)
+    enter_times(1, logger, stop_event)
     write_text(str(numero), "Número de factura", logger, stop_event)
     press_key("f12", "F12", logger, stop_event)
     press_key("enter", "Enter", logger, stop_event)
