@@ -41,7 +41,7 @@ También puedes abrirlo desde PowerShell:
 3. Escribe la primera factura.
 4. Escribe la última factura.
 5. Revisa el total. La primera y la última también están incluidas.
-6. En Hotel y Albergue, rellena **Año (dos cifras)**, por ejemplo `19`, `20` o `21`. Es obligatorio y se aplica a todo el rango.
+6. En todas las cajas, rellena **Año (dos cifras)**, por ejemplo `19`, `20` o `21`. Es obligatorio y se aplica a todo el rango.
 7. Pulsa **Iniciar**.
 8. Durante la cuenta atrás de cinco segundos, selecciona Fortune4.
 9. No toques el teclado ni cambies de ventana durante el proceso.
@@ -68,11 +68,11 @@ La pausa conserva el punto exacto del proceso. Una pulsación que ya se envió n
 
 ### Flujo de Hotel y Albergue
 
-Hotel y Albergue requieren el campo **Año (dos cifras)** antes de iniciar. La secuencia es: número de factura, un Enter, año, tres Enter y F12. Hotel escribe directamente la referencia FRA; Albergue pulsa un Enter antes de escribirla. Ambos terminan con Enter. Restaurante y Cafetería no requieren año.
+Hotel y Albergue requieren el campo **Año (dos cifras)** antes de iniciar. La secuencia es: número de factura, un Enter, año, dos Enter en Hotel o tres en Albergue y F12. Hotel escribe directamente la referencia FRA; Albergue pulsa un Enter antes de escribirla. Ambos terminan con Enter. Restaurante y Cafetería también requieren año: después del número de factura pulsan Enter, escriben el año y continúan con F12.
 
 ### Recuperar la última configuración
 
-**Recuperar última configuración** rellena la caja y el rango. El año debe introducirse de nuevo en Hotel y Albergue. No inicia ni reanuda el proceso. Si intentas iniciar exactamente el mismo rango, la aplicación te avisará porque podrían repetirse facturas.
+**Recuperar última configuración** rellena la caja, el rango y el año guardado. Las configuraciones antiguas sin año dejan ese campo vacío para que lo completes. No inicia ni reanuda el proceso. Si intentas iniciar exactamente el mismo rango, la aplicación te avisará porque podrían repetirse facturas.
 
 ### Guía de uso
 

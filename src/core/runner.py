@@ -32,7 +32,7 @@ class AutomationRunner:
         with self._lock:
             if self.active:
                 return False
-            if caja in ("Hotel", "Albergue") and (
+            if (
                     not isinstance(ano, str) or len(ano) != 2
                     or not ano.isascii() or not ano.isdigit()):
                 raise ValueError("Introduce el año con dos cifras.")
@@ -70,10 +70,7 @@ class AutomationRunner:
             for number in range(initial, final + 1):
                 self.emit("progress", current=number, completed=completed, total=total)
                 self.logger.info("%s | FACTURA %d | INICIO", caja.upper(), number)
-                if caja in ("Hotel", "Albergue"):
-                    FLOWS[caja](number, self.logger, self.control, ano=ano)
-                else:
-                    FLOWS[caja](number, self.logger, self.control)
+                FLOWS[caja](number, self.logger, self.control, ano=ano)
                 completed += 1
                 self.logger.info("%s | FACTURA %d | FIN", caja.upper(), number)
                 self.emit("progress", current=number, completed=completed, total=total)

@@ -77,7 +77,7 @@ class YearFormTests(unittest.TestCase):
         return app
 
     def test_year_required_before_start(self):
-        for caja in ("Hotel", "Albergue"):
+        for caja in ("Hotel", "Albergue", "Restaurante", "Cafeter\u00eda"):
             for ano in ("", "2021", "x1"):
                 app = self.make_form(caja, ano)
                 with patch("src.gui.app.load_settings", return_value=None), patch("src.gui.app.save_settings") as save:
@@ -91,10 +91,18 @@ class YearFormTests(unittest.TestCase):
             app = self.make_form(caja, "19")
             with patch("src.gui.app.load_settings", return_value=None), patch("src.gui.app.save_settings"):
                 AutoFacturasApp._start(app)
-            app.runner.start.assert_called_once_with(caja, 7, 9, ano="19" if caja in ("Hotel", "Albergue") else None)
+            app.runner.start.assert_called_once_with(caja, 7, 9, ano="19")
 
     def test_pause_hotkey_is_f10(self):
         app = Mock()
         with patch("src.gui.app.keyboard.on_release_key") as register:
             AutoFacturasApp._register_hotkey(app)
         register.assert_called_once_with("f10", app._hotkey_toggle, suppress=True)
+
+    def test_recover_includes_year_without_starting(self):
+        app = self.make_form("Hotel", "21")
+        with patch("src.gui.app.load_settings", return_value={"caja": "Restaurante", "inicial": 7, "final": 9, "ano": "00"}):
+            AutoFacturasApp._load_last(app)
+        app.ano.delete.assert_called_once_with(0, "end")
+        app.ano.insert.assert_called_once_with(0, "00")
+        app.runner.start.assert_not_called()
