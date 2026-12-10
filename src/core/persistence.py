@@ -63,6 +63,14 @@ def save_settings(caja: str, initial: int, final: int,
     temporary.replace(target)
 
 
+def save_recovery_start(number: int, path: Path | None = None) -> None:
+    saved = load_settings(path)
+    if saved is None or not saved["inicial"] <= number <= saved["final"]:
+        raise ValueError("No hay una configuración guardada para esa factura.")
+    save_settings(saved["caja"], number, saved["final"], saved["show_welcome"],
+                  path, ano=saved["ano"])
+
+
 def save_welcome_preference(show: bool, path: Path | None = None) -> None:
     current = load_settings(path) or {"caja": "Hotel", "inicial": 0, "final": 0}
     save_settings(current["caja"], current["inicial"], current["final"], show, path, ano=current.get("ano"))

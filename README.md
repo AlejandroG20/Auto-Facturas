@@ -66,6 +66,8 @@ Se procesarán `260002`, `260003`, `260004` y `260005`. Ambos extremos están in
 
 La pausa conserva el punto exacto del proceso. Una pulsación que ya se envió no puede deshacerse.
 
+Durante la pausa, **Actualizar número de inicio** guarda la última factura cuya secuencia terminó de enviarse. Por ejemplo, si terminó la 125 y la 126 quedó a medias, guarda la 125. No cambia la caja, el año ni la factura final, y no reanuda el lote. Tras detenerlo, **Recuperar última configuración** carga el nuevo inicio; si no pulsas el botón, conserva el que ya estaba guardado. Revisa Fortune4 antes de volver a iniciar: una secuencia enviada no confirma que se guardó la factura.
+
 ### Flujo de Hotel y Albergue
 
 Hotel y Albergue requieren el campo **Año (dos cifras)** antes de iniciar. La secuencia es: número de factura, un Enter, año, dos Enter en Hotel o tres en Albergue y F12. Hotel escribe directamente la referencia FRA; Albergue pulsa un Enter antes de escribirla. Ambos terminan con Enter. Restaurante y Cafetería también requieren año: después del número de factura pulsan Enter, escriben el año y continúan con F12.

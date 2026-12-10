@@ -23,6 +23,7 @@ class AutomationRunner:
         self.control = ExecutionControl()
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
+        self._last_completed: int | None = None
 
     @property
     def active(self) -> bool:
@@ -37,24 +38,34 @@ class AutomationRunner:
                     or not ano.isascii() or not ano.isdigit()):
                 raise ValueError("Introduce el año con dos cifras.")
             self.control = ExecutionControl()
+            self._last_completed = None
             self._thread = threading.Thread(target=self._run, args=(caja, initial, final, ano),
                                             name="auto-facturas", daemon=False)
             self._thread.start()
             return True
 
     def toggle_pause(self) -> bool:
-        if not self.active:
-            return False
-        if self.control.pause_event.is_set():
-            self.control.pause_event.clear()
-            self.emit("state", state="ejecutando", message="El proceso continúa.")
-        else:
-            self.control.pause_event.set()
-            self.emit("state", state="pausado", message="Proceso en pausa. Pulsa Continuar cuando estés preparado.")
-        return self.control.pause_event.is_set()
+        with self._lock:
+            if not self.active or self.control.stop_event.is_set():
+                return False
+            if self.control.pause_event.is_set():
+                self.control.pause_event.clear()
+                self.emit("state", state="ejecutando", message="El proceso continúa.")
+            else:
+                self.control.pause_event.set()
+                self.emit("state", state="pausado", message="Proceso en pausa. Pulsa Continuar cuando estés preparado.")
+            return self.control.pause_event.is_set()
+
+    def paused_checkpoint(self) -> int | None:
+        """Return the last sequence that finished sending, not the current invoice."""
+        with self._lock:
+            if self.active and self.control.pause_event.is_set() and not self.control.stop_event.is_set():
+                return self._last_completed
+            return None
 
     def stop(self) -> None:
-        self.control.stop_event.set()
+        with self._lock:
+            self.control.stop_event.set()
 
     def join(self, timeout: float | None = None) -> None:
         if self._thread:
@@ -71,6 +82,8 @@ class AutomationRunner:
                 self.emit("progress", current=number, completed=completed, total=total)
                 self.logger.info("%s | FACTURA %d | INICIO", caja.upper(), number)
                 FLOWS[caja](number, self.logger, self.control, ano=ano)
+                with self._lock:
+                    self._last_completed = number
                 completed += 1
                 self.logger.info("%s | FACTURA %d | FIN", caja.upper(), number)
                 self.emit("progress", current=number, completed=completed, total=total)

@@ -9,7 +9,8 @@ import customtkinter as ctk
 import keyboard
 
 from src.core.logs import setup_logger
-from src.core.persistence import load_settings, save_settings, save_welcome_preference
+from src.core.persistence import (load_settings, save_recovery_start, save_settings,
+                                  save_welcome_preference)
 from src.core.runner import AutomationRunner
 from src.gui.model import (AppState, FormValidationError, STATE_POLICIES,
                            calculate_total, repeats_last_settings,
@@ -153,15 +154,19 @@ class AutoFacturasApp(ctk.CTk):
     def _build_controls(self) -> None:
         frame = ctk.CTkFrame(self, fg_color="transparent")
         frame.grid(row=2, column=0, padx=30, pady=8, sticky="ew")
-        for column in range(3):
-            frame.grid_columnconfigure(column, weight=1)
+        for column in range(4):
+            frame.grid_columnconfigure(column, weight=1, uniform="controls")
         self.start_button = ctk.CTkButton(frame, text="Iniciar proceso", height=46, font=ctk.CTkFont(size=15, weight="bold"), command=self._start, fg_color="#596744", hover_color="#465334")
         self.pause_button = ctk.CTkButton(frame, text="Pausar", height=46, fg_color="#80684F", hover_color="#69533E", command=self._pause)
         self.stop_button = ctk.CTkButton(frame, text="Detener", height=46, command=self._stop, fg_color="#A44636", hover_color="#853529")
-        for column, button in enumerate((self.start_button, self.pause_button, self.stop_button)):
+        self.update_start_button = ctk.CTkButton(
+            frame, text="Actualizar número de inicio", command=self._update_recovery_start,
+            **(SECONDARY_BUTTON | {"height": 46}))
+        buttons = (self.start_button, self.pause_button, self.update_start_button, self.stop_button)
+        for column, button in enumerate(buttons):
             button.grid(row=0, column=column, padx=6, sticky="ew")
         ctk.CTkLabel(frame, text="Al iniciar tienes 5 segundos para volver a Fortune4. F10 pausa y reanuda. Durante el proceso, no escribas ni cambies de ventana.",
-                     anchor="w", justify="left", wraplength=850, text_color=("#6C6052", "#C9BFAF")).grid(row=1, column=0, columnspan=3, padx=6, pady=(8, 0), sticky="ew")
+                     anchor="w", justify="left", wraplength=850, text_color=("#6C6052", "#C9BFAF")).grid(row=1, column=0, columnspan=4, padx=6, pady=(8, 0), sticky="ew")
 
     def _build_progress(self) -> None:
         frame = ctk.CTkFrame(self, corner_radius=CORNER_RADIUS, fg_color=("#FFFCF7", "#2D2922"))
@@ -206,6 +211,7 @@ class AutoFacturasApp(ctk.CTk):
                 elif kind == "progress":
                     self.progress_label.configure(text=f"Factura actual: {data['current']}  ·  Facturas procesadas: {data['completed']} de {data['total']}")
                     self.progress.set(data["completed"] / data["total"])
+                    self._sync_checkpoint_button()
                 elif kind == "hotkey":
                     state = AppState.PAUSED if data["paused"] else AppState.RUNNING
                     message = "Proceso en pausa. Pulsa Continuar cuando estés preparado." if data["paused"] else "El proceso continúa."
@@ -319,6 +325,7 @@ class AutoFacturasApp(ctk.CTk):
             self.logger.warning("No se pudo registrar el atajo F10: %s", exc)
 
     def _apply_state(self, state: AppState, message: str) -> None:
+        self._state = state
         policy = STATE_POLICIES[state]
         self.state_badge.configure(text=policy.title, fg_color=policy.color)
         self.state_label.configure(text=policy.title)
@@ -331,6 +338,29 @@ class AutoFacturasApp(ctk.CTk):
         self.pause_button.configure(state="normal" if policy.can_pause else "disabled", text=policy.pause_text)
         self.stop_button.configure(state="normal" if policy.can_stop else "disabled")
         self.guide_button.configure(state="normal" if policy.editable else "disabled")
+
+        self._sync_checkpoint_button()
+
+    def _sync_checkpoint_button(self) -> None:
+        enabled = (self._state is AppState.PAUSED and self.resume_job is None
+                   and self.runner.paused_checkpoint() is not None)
+        self.update_start_button.configure(state="normal" if enabled else "disabled")
+
+    def _update_recovery_start(self) -> None:
+        if self._state is not AppState.PAUSED or self.resume_job is not None:
+            return
+        number = self.runner.paused_checkpoint()
+        if number is None:
+            self._sync_checkpoint_button()
+            return
+        try:
+            save_recovery_start(number)
+        except (OSError, ValueError):
+            self.logger.exception("No se pudo actualizar el número de inicio")
+            self.detail_label.configure(text="No se pudo guardar el nuevo inicio. El proceso sigue en pausa.")
+            return
+        self.detail_label.configure(
+            text=f"Inicio guardado: {number}. «Recuperar» cargará ese número. El proceso sigue en pausa.")
 
     def _load_last(self) -> None:
         saved = load_settings()
@@ -369,6 +399,7 @@ class AutoFacturasApp(ctk.CTk):
             ("Ejemplo - Cuatro facturas", "Primera factura: 260002    Última factura: 260005    Total: 4\nSe procesarán 260002, 260003, 260004 y 260005. Comprueba que el total coincide con lo que quieres hacer."),
             ("2 - Inicia y vuelve a Fortune4", "En todas las cajas, rellena antes el campo Año con dos cifras (19, 20, 21...). Es obligatorio y se aplica a todas las facturas del rango. Después pulsa Iniciar proceso. Tendrás 5 segundos para hacer clic en Fortune4 y dejar activa la pantalla preparada. Las teclas se enviarán a esa ventana. Durante el proceso no escribas, no hagas clic en otros programas ni cambies de ventana."),
             ("Pausar y continuar", "Pulsa F10 para pausar desde Fortune4, o usa el botón Pausar. La pausa conserva el punto del proceso. Para seguir, pulsa Continuar y vuelve a Fortune4 durante los 5 segundos de cuenta atrás. F10 también reanuda, pero lo hace inmediatamente: úsalo solo cuando Fortune4 ya está activo."),
+            ("Actualizar número de inicio", "Con el lote en pausa y al menos una secuencia terminada, este botón guarda como nuevo inicio la última factura cuya secuencia terminó de enviarse. Si acabó la 125 y la 126 quedó a medias, guarda la 125. No detiene ni reanuda el lote. Si lo detienes después, pulsa Recuperar última configuración para cargar ese inicio. Si no usas este botón, se conserva el inicio anterior. Comprueba en Fortune4 qué facturas se guardaron antes de volver a iniciar."),
             ("Detener o resolver un problema", "Detener cancela el proceso; las pulsaciones ya enviadas no se deshacen. Como parada de emergencia, mueve el ratón a la esquina superior izquierda de la pantalla. Si algo no coincide en Fortune4, pausa o detén y revisa la última factura antes de volver a iniciar. No repitas todo el rango sin comprobar lo que ya se hizo."),
             ("3 - Revisa el resultado", "El contador indica las secuencias de teclas terminadas. Al finalizar, comprueba en Fortune4 que las facturas y referencias son correctas: Auto-Facturas no verifica el resultado contable. El detalle del proceso te ayuda a consultar por qué factura iba."),
             ("Recuperar los datos de la última vez", "Recuperar Última configuración rellena los campos, pero no inicia el proceso. Se recuperan la caja, el rango y el año guardados. Revisa todos los datos antes de iniciar. Si la configuración antigua no contiene año, introdúcelo. Si coinciden con la última ejecución, aparecerá un aviso para evitar una repetición accidental."),
