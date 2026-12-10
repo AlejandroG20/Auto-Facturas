@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import keyboard
@@ -22,6 +23,7 @@ class AutomationStopped(Exception):
 class ExecutionControl:
     pause_event: threading.Event = field(default_factory=threading.Event)
     stop_event: threading.Event = field(default_factory=threading.Event)
+    on_invoice_sent: Callable[[], None] | None = None
 
     def check(self) -> None:
         if self.stop_event.is_set():
@@ -77,11 +79,13 @@ def write_text(text: str, description: str, logger: logging.Logger,
 
 
 def press_key(key: str, description: str, logger: logging.Logger,
-              control: ExecutionControl | threading.Event) -> None:
+              control: ExecutionControl | threading.Event, *, finalizes_invoice: bool = False) -> None:
     ctl = _control(control)
     ctl.wait_if_paused()
     logger.info("[TECLA] %s", description)
     pyautogui.press(key)
+    if finalizes_invoice and ctl.on_invoice_sent is not None:
+        ctl.on_invoice_sent()
     pause(ctl)
 
 

@@ -66,7 +66,7 @@ Se procesarán `260002`, `260003`, `260004` y `260005`. Ambos extremos están in
 
 La pausa conserva el punto exacto del proceso. Una pulsación que ya se envió no puede deshacerse.
 
-Durante la pausa, **Actualizar número de inicio** guarda la última factura cuya secuencia terminó de enviarse. Por ejemplo, si terminó la 125 y la 126 quedó a medias, guarda la 125. No cambia la caja, el año ni la factura final, y no reanuda el lote. Tras detenerlo, **Recuperar última configuración** carga el nuevo inicio; si no pulsas el botón, conserva el que ya estaba guardado. Revisa Fortune4 antes de volver a iniciar: una secuencia enviada no confirma que se guardó la factura.
+Durante la pausa, **Actualizar número de inicio** guarda la siguiente factura tras la última secuencia enviada. Por ejemplo, si ya se envió el Enter final de la 4549, guarda la 4550, incluso si se pausa durante la espera posterior. No reanuda el lote. Tras detenerlo, **Recuperar última configuración** carga el nuevo inicio y conserva la caja, el año y la factura final; si se agotó el rango, deja el final vacío para que indiques otro. Si no pulsas el botón, conserva el inicio anterior. Revisa Fortune4 antes de volver a iniciar: enviar el Enter no confirma que se guardó la factura.
 
 ### Flujo de Hotel y Albergue
 

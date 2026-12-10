@@ -39,15 +39,20 @@ def load_settings(path: Path | None = None) -> dict[str, Any] | None:
         start, end = validate_range(value["inicial"], value["final"])
         if caja not in VALID_CAJAS:
             return None
-        return {"caja": caja, "inicial": start, "final": end,
-                "show_welcome": bool(value.get("show_welcome", True)),
-                "ano": value.get("ano") if isinstance(value.get("ano"), str) and len(value["ano"]) == 2 and value["ano"].isascii() and value["ano"].isdigit() else None}
+        loaded = {"caja": caja, "inicial": start, "final": end,
+                  "show_welcome": bool(value.get("show_welcome", True)),
+                  "ano": value.get("ano") if isinstance(value.get("ano"), str) and len(value["ano"]) == 2 and value["ano"].isascii() and value["ano"].isdigit() else None}
+        recovery_start = value.get("recovery_start")
+        if type(recovery_start) is int and start < recovery_start <= end + 1:
+            loaded["recovery_start"] = recovery_start
+        return loaded
     except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
         return None
 
 
 def save_settings(caja: str, initial: int, final: int,
-                  show_welcome: bool = True, path: Path | None = None, *, ano: str | None = None) -> None:
+                  show_welcome: bool = True, path: Path | None = None, *, ano: str | None = None,
+                  recovery_start: int | None = None) -> None:
     if ano is not None and (not isinstance(ano, str) or len(ano) != 2 or not ano.isascii() or not ano.isdigit()):
         raise ValueError("El año debe tener dos cifras.")
     if caja not in VALID_CAJAS:
@@ -56,21 +61,25 @@ def save_settings(caja: str, initial: int, final: int,
     target = path or settings_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"version": 4, "caja": caja, "inicial": start,
-                                     "final": end, "ano": ano,
-                                     "show_welcome": show_welcome},
-                                    ensure_ascii=False, indent=2), encoding="utf-8")
+    settings = {"version": 4, "caja": caja, "inicial": start, "final": end,
+                "ano": ano, "show_welcome": show_welcome}
+    if recovery_start is not None:
+        if type(recovery_start) is not int or not start < recovery_start <= end + 1:
+            raise ValueError("El nuevo inicio no corresponde al rango guardado.")
+        settings["recovery_start"] = recovery_start
+    temporary.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary.replace(target)
 
 
 def save_recovery_start(number: int, path: Path | None = None) -> None:
     saved = load_settings(path)
-    if saved is None or not saved["inicial"] <= number <= saved["final"]:
+    if saved is None:
         raise ValueError("No hay una configuración guardada para esa factura.")
-    save_settings(saved["caja"], number, saved["final"], saved["show_welcome"],
-                  path, ano=saved["ano"])
+    save_settings(saved["caja"], saved["inicial"], saved["final"], saved["show_welcome"],
+                  path, ano=saved["ano"], recovery_start=number)
 
 
 def save_welcome_preference(show: bool, path: Path | None = None) -> None:
     current = load_settings(path) or {"caja": "Hotel", "inicial": 0, "final": 0}
-    save_settings(current["caja"], current["inicial"], current["final"], show, path, ano=current.get("ano"))
+    save_settings(current["caja"], current["inicial"], current["final"], show, path,
+                  ano=current.get("ano"), recovery_start=current.get("recovery_start"))

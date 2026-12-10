@@ -81,12 +81,19 @@ class AutomationRunner:
             for number in range(initial, final + 1):
                 self.emit("progress", current=number, completed=completed, total=total)
                 self.logger.info("%s | FACTURA %d | INICIO", caja.upper(), number)
-                FLOWS[caja](number, self.logger, self.control, ano=ano)
-                with self._lock:
-                    self._last_completed = number
-                completed += 1
-                self.logger.info("%s | FACTURA %d | FIN", caja.upper(), number)
-                self.emit("progress", current=number, completed=completed, total=total)
+                def record_sent():
+                    nonlocal completed
+                    with self._lock:
+                        self._last_completed = number
+                    completed += 1
+                    self.logger.info("%s | FACTURA %d | SECUENCIA ENVIADA", caja.upper(), number)
+                    self.emit("progress", current=number, completed=completed, total=total)
+
+                self.control.on_invoice_sent = record_sent
+                try:
+                    FLOWS[caja](number, self.logger, self.control, ano=ano)
+                finally:
+                    self.control.on_invoice_sent = None
             self.emit("finished", state="completado", message="Secuencia completada. Revisa el resultado en Fortune4.")
         except AutomationStopped:
             self.logger.warning("PROCESO DETENIDO | Solicitud del usuario.")

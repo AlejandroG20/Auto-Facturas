@@ -176,7 +176,7 @@ class AutoFacturasApp(ctk.CTk):
         self.state_label.grid(row=0, column=0, padx=18, pady=(14, 2), sticky="w")
         self.detail_label = ctk.CTkLabel(frame, text="", anchor="w", justify="left", wraplength=850)
         self.detail_label.grid(row=1, column=0, padx=18, sticky="ew")
-        self.progress_label = ctk.CTkLabel(frame, text="Factura actual: —  ·  Facturas procesadas: 0 de 0")
+        self.progress_label = ctk.CTkLabel(frame, text="Factura actual: —  ·  Secuencias enviadas: 0 de 0")
         self.progress_label.grid(row=2, column=0, padx=18, pady=(9, 3), sticky="w")
         self.progress = ctk.CTkProgressBar(frame, corner_radius=CORNER_RADIUS, height=12, progress_color="#596744")
         self.progress.set(0)
@@ -209,7 +209,7 @@ class AutoFacturasApp(ctk.CTk):
                 elif kind == "countdown":
                     self._apply_state(AppState.COUNTDOWN, f"Selecciona Fortune4. El proceso comenzará en {data['remaining']} segundos.")
                 elif kind == "progress":
-                    self.progress_label.configure(text=f"Factura actual: {data['current']}  ·  Facturas procesadas: {data['completed']} de {data['total']}")
+                    self.progress_label.configure(text=f"Factura actual: {data['current']}  ·  Secuencias enviadas: {data['completed']} de {data['total']}")
                     self.progress.set(data["completed"] / data["total"])
                     self._sync_checkpoint_button()
                 elif kind == "hotkey":
@@ -276,7 +276,7 @@ class AutoFacturasApp(ctk.CTk):
         if self.runner.start(self.caja.get(), start, end, ano=ano):
             self._apply_state(AppState.COUNTDOWN, "Prepárate para seleccionar Fortune4 durante la cuenta atrás.")
             self.progress.set(0)
-            self.progress_label.configure(text=f"Factura actual: —  ·  Facturas procesadas: 0 de {end - start + 1}")
+            self.progress_label.configure(text=f"Factura actual: —  ·  Secuencias enviadas: 0 de {end - start + 1}")
 
     def _show_form_error(self, error: FormValidationError) -> None:
         mapping = {"caja": (self.caja_error, self.caja), "initial": (self.initial_error, self.initial), "final": (self.final_error, self.final)}
@@ -354,13 +354,13 @@ class AutoFacturasApp(ctk.CTk):
             self._sync_checkpoint_button()
             return
         try:
-            save_recovery_start(number)
+            save_recovery_start(number + 1)
         except (OSError, ValueError):
             self.logger.exception("No se pudo actualizar el número de inicio")
             self.detail_label.configure(text="No se pudo guardar el nuevo inicio. El proceso sigue en pausa.")
             return
         self.detail_label.configure(
-            text=f"Inicio guardado: {number}. «Recuperar» cargará ese número. El proceso sigue en pausa.")
+            text=f"Inicio guardado: {number + 1}. «Recuperar» cargará ese número. El proceso sigue en pausa.")
 
     def _load_last(self) -> None:
         saved = load_settings()
@@ -373,11 +373,17 @@ class AutoFacturasApp(ctk.CTk):
         if saved.get("ano") is not None:
             self.ano.insert(0, saved["ano"])
         self._update_year_state()
-        for entry, value in ((self.initial, saved["inicial"]), (self.final, saved["final"])):
+        start = saved.get("recovery_start", saved["inicial"])
+        end = saved["final"] if start <= saved["final"] else None
+        for entry, value in ((self.initial, start), (self.final, end)):
             entry.delete(0, "end")
-            entry.insert(0, str(value))
+            if value is not None:
+                entry.insert(0, str(value))
         self._update_total()
-        self.detail_label.configure(text="Configuración recuperada. Revísala antes de iniciar; no se ha enviado ninguna pulsación.")
+        message = ("Configuración recuperada. Revísala antes de iniciar; no se ha enviado ninguna pulsación."
+                   if end is not None else
+                   "Lote anterior agotado. Introduce una nueva última factura si quieres iniciar otro lote.")
+        self.detail_label.configure(text=message)
 
     def show_guide(self) -> None:
         if self.guide_dialog and self.guide_dialog.winfo_exists():
@@ -399,7 +405,7 @@ class AutoFacturasApp(ctk.CTk):
             ("Ejemplo - Cuatro facturas", "Primera factura: 260002    Última factura: 260005    Total: 4\nSe procesarán 260002, 260003, 260004 y 260005. Comprueba que el total coincide con lo que quieres hacer."),
             ("2 - Inicia y vuelve a Fortune4", "En todas las cajas, rellena antes el campo Año con dos cifras (19, 20, 21...). Es obligatorio y se aplica a todas las facturas del rango. Después pulsa Iniciar proceso. Tendrás 5 segundos para hacer clic en Fortune4 y dejar activa la pantalla preparada. Las teclas se enviarán a esa ventana. Durante el proceso no escribas, no hagas clic en otros programas ni cambies de ventana."),
             ("Pausar y continuar", "Pulsa F10 para pausar desde Fortune4, o usa el botón Pausar. La pausa conserva el punto del proceso. Para seguir, pulsa Continuar y vuelve a Fortune4 durante los 5 segundos de cuenta atrás. F10 también reanuda, pero lo hace inmediatamente: úsalo solo cuando Fortune4 ya está activo."),
-            ("Actualizar número de inicio", "Con el lote en pausa y al menos una secuencia terminada, este botón guarda como nuevo inicio la última factura cuya secuencia terminó de enviarse. Si acabó la 125 y la 126 quedó a medias, guarda la 125. No detiene ni reanuda el lote. Si lo detienes después, pulsa Recuperar última configuración para cargar ese inicio. Si no usas este botón, se conserva el inicio anterior. Comprueba en Fortune4 qué facturas se guardaron antes de volver a iniciar."),
+            ("Actualizar número de inicio", "Con el lote en pausa, guarda como inicio la siguiente factura después del último Enter final enviado. Si el Enter final de la 125 ya salió, guarda la 126, incluso durante la espera posterior. No detiene ni reanuda el lote. Tras detenerlo, pulsa Recuperar última configuración. Si se agotó el rango, la última factura queda vacía para que indiques un nuevo final. Si no pulsas el botón, se conserva el inicio anterior. Revisa en Fortune4 qué facturas se guardaron."),
             ("Detener o resolver un problema", "Detener cancela el proceso; las pulsaciones ya enviadas no se deshacen. Como parada de emergencia, mueve el ratón a la esquina superior izquierda de la pantalla. Si algo no coincide en Fortune4, pausa o detén y revisa la última factura antes de volver a iniciar. No repitas todo el rango sin comprobar lo que ya se hizo."),
             ("3 - Revisa el resultado", "El contador indica las secuencias de teclas terminadas. Al finalizar, comprueba en Fortune4 que las facturas y referencias son correctas: Auto-Facturas no verifica el resultado contable. El detalle del proceso te ayuda a consultar por qué factura iba."),
             ("Recuperar los datos de la última vez", "Recuperar Última configuración rellena los campos, pero no inicia el proceso. Se recuperan la caja, el rango y el año guardados. Revisa todos los datos antes de iniciar. Si la configuración antigua no contiene año, introdúcelo. Si coinciden con la última ejecución, aparecerá un aviso para evitar una repetición accidental."),

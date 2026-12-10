@@ -87,7 +87,7 @@ class FlowSequenceTests(unittest.TestCase):
     def test_sequences_are_preserved(self):
         for name, flow in FLOWS.items():
             calls = []; module = flow.__module__
-            with patch(f"{module}.write_text", side_effect=lambda text, *_: calls.append(("write", text))), patch(f"{module}.enter_times", side_effect=lambda count, *_: calls.append(("enter", count))), patch(f"{module}.press_key", side_effect=lambda key, *_: calls.append(("press", key))):
+            with patch(f"{module}.write_text", side_effect=lambda text, *_: calls.append(("write", text))), patch(f"{module}.enter_times", side_effect=lambda count, *_: calls.append(("enter", count))), patch(f"{module}.press_key", side_effect=lambda key, *_, **_kw: calls.append(("press", key))):
                 flow(7, logging.getLogger("test"), ExecutionControl(), ano="21")
             self.assertEqual(calls, self.EXPECTED[name])
 
