@@ -79,11 +79,15 @@ def write_text(text: str, description: str, logger: logging.Logger,
 
 
 def press_key(key: str, description: str, logger: logging.Logger,
-              control: ExecutionControl | threading.Event, *, finalizes_invoice: bool = False) -> None:
+              control: ExecutionControl | threading.Event, *, finalizes_invoice: bool = False,
+              modifier: str | None = None) -> None:
     ctl = _control(control)
     ctl.wait_if_paused()
     logger.info("[TECLA] %s", description)
-    pyautogui.press(key)
+    if modifier is None:
+        pyautogui.press(key)
+    else:
+        pyautogui.hotkey(modifier, key)
     if finalizes_invoice and ctl.on_invoice_sent is not None:
         ctl.on_invoice_sent()
     pause(ctl)

@@ -82,14 +82,15 @@ class FlowSequenceTests(unittest.TestCase):
         "Hotel": [("write", "7"), ("enter", 1), ("write", "21"), ("enter", 2), ("press", "f12"), ("enter", 0), ("write", "FRA 7"), ("press", "enter")],
         "Albergue": [("write", "7"), ("enter", 1), ("write", "21"), ("enter", 3), ("press", "f12"), ("enter", 1), ("write", "FRA 7"), ("press", "enter")],
         "Restaurante": [("enter", 3), ("write", "7"), ("enter", 1), ("write", "21"), ("press", "f12"), ("press", "enter"), ("write", "FRA 7"), ("press", "enter")],
-        "Cafetería": [("enter", 2), ("write", "C"), ("write", "7"), ("enter", 1), ("write", "21"), ("press", "f12"), ("press", "enter"), ("write", "FRA 7"), ("press", "enter")],
+        "Cafetería": [("enter", 1), ("write", "21"), ("enter", 1), ("hotkey", "shift", "c"), ("enter", 1), ("write", "7"), ("enter", 1), ("press", "f12"), ("press", "enter"), ("write", "FRA 7"), ("press", "enter")],
     }
     def test_sequences_are_preserved(self):
         for name, flow in FLOWS.items():
             calls = []; module = flow.__module__
-            with patch(f"{module}.write_text", side_effect=lambda text, *_: calls.append(("write", text))), patch(f"{module}.enter_times", side_effect=lambda count, *_: calls.append(("enter", count))), patch(f"{module}.press_key", side_effect=lambda key, *_, **_kw: calls.append(("press", key))):
+            with patch(f"{module}.write_text", side_effect=lambda text, *_: calls.append(("write", text))), patch(f"{module}.enter_times", side_effect=lambda count, *_: calls.append(("enter", count))), patch(f"{module}.press_key", side_effect=lambda key, *_, **_kw: calls.append(("hotkey", _kw["modifier"], key) if _kw.get("modifier") else ("press", key))):
                 flow(7, logging.getLogger("test"), ExecutionControl(), ano="21")
-            self.assertEqual(calls, self.EXPECTED[name])
+            with self.subTest(caja=name):
+                self.assertEqual(calls, self.EXPECTED[name])
 
     def test_invalid_year_sends_no_keys(self):
         for name in FLOWS:

@@ -70,7 +70,7 @@ Durante la pausa, **Actualizar número de inicio** guarda la siguiente factura t
 
 ### Flujo de Hotel y Albergue
 
-Hotel y Albergue requieren el campo **Año (dos cifras)** antes de iniciar. La secuencia es: número de factura, un Enter, año, dos Enter en Hotel o tres en Albergue y F12. Hotel escribe directamente la referencia FRA; Albergue pulsa un Enter antes de escribirla. Ambos terminan con Enter. Restaurante y Cafetería también requieren año: después del número de factura pulsan Enter, escriben el año y continúan con F12.
+Hotel y Albergue requieren el campo **Año (dos cifras)** antes de iniciar. La secuencia es: número de factura, un Enter, año, dos Enter en Hotel o tres en Albergue y F12. Hotel escribe directamente la referencia FRA; Albergue pulsa un Enter antes de escribirla. Ambos terminan con Enter. Restaurante y Cafetería también requieren año. En Cafetería, tras escribir el año, se pulsa Enter para pasar a Serie, se envía Mayús+C, se pulsa Enter y se escribe el número de factura.
 
 ### Recuperar la última configuración
 
